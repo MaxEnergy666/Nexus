@@ -1,0 +1,7 @@
+node_modules/
+dist/
+/Nexus.html
+/*_DEMO.md
+output/
+.playwright-cli/
+*.log
