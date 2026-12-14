@@ -36,7 +36,8 @@ import {
   Workflow,
 } from 'lucide-react'
 import '@xyflow/react/dist/style.css'
-import { AGENT_NAMES, money } from '../../domain/data'
+import { useLanguage } from '../../i18n/Language'
+import { money } from '../../domain/data'
 import type { AgentStatus, Message } from '../../domain/types'
 import { useSimulation } from '../../store/Simulation'
 import './network.css'
@@ -47,7 +48,6 @@ type Filter = 'all' | 'send' | 'receive' | 'system' | 'selected'
 
 const agents = {
   cai: {
-    label: 'Customer CAI',
     role: 'Customer agent',
     layer: 'consumer',
     objective: 'Find a capable development laptop within the buyer’s budget and delivery window.',
@@ -55,7 +55,6 @@ const agents = {
     icon: Orbit,
   },
   nova: {
-    label: 'NovaTech BAI',
     role: 'Business agent',
     layer: 'merchant',
     objective: 'Win the order for NovaTech Studio while protecting its gross margin.',
@@ -63,7 +62,6 @@ const agents = {
     icon: Cpu,
   },
   atlas: {
-    label: 'Atlas BAI',
     role: 'Business agent',
     layer: 'merchant',
     objective: 'Offer Atlas Computing’s competitively priced laptop to a qualified buyer.',
@@ -71,7 +69,6 @@ const agents = {
     icon: Boxes,
   },
   vertex: {
-    label: 'Vertex BAI',
     role: 'Business agent',
     layer: 'merchant',
     objective: 'Match Vertex Systems’ high-performance laptop with time-sensitive buyers.',
@@ -79,7 +76,6 @@ const agents = {
     icon: ScanLine,
   },
   finance: {
-    label: 'Finance Agent',
     role: 'NovaTech internal',
     layer: 'internal',
     objective: 'Check the margin on proposed sales and advise NovaTech on its price floor.',
@@ -115,6 +111,7 @@ type AgentNode = Node<
 >
 
 function AgentCard({ data }: NodeProps<AgentNode>) {
+  const { t, agent } = useLanguage()
   const info = agents[data.agent]
   const Icon = info.icon
   return (
@@ -133,7 +130,7 @@ function AgentCard({ data }: NodeProps<AgentNode>) {
       <button
         type="button"
         className="nxn-node-button"
-        aria-label={`Inspect ${info.label}`}
+        aria-label={t('Inspect {0}', agent(data.agent))}
         aria-pressed={data.inspected}
         onClick={() => data.inspect(data.agent)}
       >
@@ -141,12 +138,12 @@ function AgentCard({ data }: NodeProps<AgentNode>) {
           <Icon size={17} strokeWidth={1.6} />
         </span>
         <span className="nxn-node-copy">
-          <strong>{info.label}</strong>
-          <small>{info.role}</small>
+          <strong>{agent(data.agent)}</strong>
+          <small>{t(info.role)}</small>
         </span>
         <span className={`nxn-node-status nxn-status-${data.status.toLowerCase()}`}>
           <i />
-          {data.status}
+          {t(data.status)}
         </span>
       </button>
     </article>
@@ -193,7 +190,25 @@ interface TopologyProps {
   compact: boolean
 }
 
+const chineseControls = {
+  'controls.ariaLabel': '网络视图控制',
+  'controls.zoomIn.ariaLabel': '放大',
+  'controls.zoomOut.ariaLabel': '缩小',
+  'controls.fitView.ariaLabel': '适应画布',
+  'handle.ariaLabel': '连接点',
+}
+// React Flow merges control labels when props change. Pass both sets explicitly
+// so that switching back to English also resets titles on the mounted canvas.
+const englishControls = {
+  'controls.ariaLabel': 'Control Panel',
+  'controls.zoomIn.ariaLabel': 'Zoom In',
+  'controls.zoomOut.ariaLabel': 'Zoom Out',
+  'controls.fitView.ariaLabel': 'Fit View',
+  'handle.ariaLabel': 'Handle',
+}
+
 function Topology({ selected, inspect, compact }: TopologyProps) {
+  const { t, zh } = useLanguage()
   const { state } = useSimulation()
   const container = useRef<HTMLDivElement>(null)
   const positions = compact ? compactLayout : fullLayout
@@ -241,8 +256,9 @@ function Topology({ selected, inspect, compact }: TopologyProps) {
     }
   })
   return (
-    <div ref={container} className="nxn-canvas" aria-label="Interactive agent network topology">
+    <div ref={container} className="nxn-canvas" aria-label={t('Interactive agent network topology')}>
       <ReactFlow
+        ariaLabelConfig={zh ? chineseControls : englishControls}
         nodes={nodes}
         nodeTypes={nodeTypes}
         edges={edges}
@@ -278,6 +294,7 @@ function Topology({ selected, inspect, compact }: TopologyProps) {
 }
 
 function AgentInspector({ selected }: { selected: ChartId }) {
+  const { t, agent, message } = useLanguage()
   const { state, offers, minimumPrice } = useSimulation()
   const info = agents[selected]
   const Icon = info.icon
@@ -294,20 +311,20 @@ function AgentInspector({ selected }: { selected: ChartId }) {
   let constraints: string
   if (selected === 'cai') {
     constraints = state.rfq
-      ? `${money(state.rfq.budget)} max · ${state.rfq.deadline}h delivery`
-      : 'Set by the buyer’s next request.'
+      ? t('{0} max · {1}h delivery', money(state.rfq.budget), state.rfq.deadline)
+      : t('Set by the buyer’s next request.')
   } else if (selected === 'finance' || selected === 'nova') {
-    constraints = `${state.minMargin}% minimum margin · ${money(minimumPrice)} floor`
+    constraints = t('{0}% minimum margin · {1} floor', state.minMargin, money(minimumPrice))
   } else {
     constraints = offer
-      ? `${offer.stock} units available · ${offer.hours}h delivery`
-      : 'Available inventory and delivery capacity.'
+      ? t('{0} units available · {1}h delivery', offer.stock, offer.hours)
+      : t('Available inventory and delivery capacity.')
   }
   return (
-    <aside className="nxn-panel nxn-inspector" aria-label="Agent inspector">
+    <aside className="nxn-panel nxn-inspector" aria-label={t('Agent inspector')}>
       <div className="nxn-panel-head">
         <h2>
-          <ScanLine size={17} /> Agent inspector
+          <ScanLine size={17} /> {t('Agent inspector')}
         </h2>
       </div>
       <div className="nxn-inspector-body">
@@ -316,29 +333,29 @@ function AgentInspector({ selected }: { selected: ChartId }) {
             <Icon size={24} strokeWidth={1.5} />
           </span>
           <div>
-            <h3>{info.label}</h3>
-            <p>{info.role}</p>
+            <h3>{agent(selected)}</h3>
+            <p>{t(info.role)}</p>
           </div>
           <span className={`nxn-mini-status nxn-status-${state.statuses[selected].toLowerCase()}`}>
             <i />
-            {state.statuses[selected]}
+            {t(state.statuses[selected])}
           </span>
         </div>
         <dl className="nxn-details">
-          <dt>Objective</dt>
-          <dd>{info.objective}</dd>
-          <dt>Constraints</dt>
+          <dt>{t('Objective')}</dt>
+          <dd>{t(info.objective)}</dd>
+          <dt>{t('Constraints')}</dt>
           <dd>{constraints}</dd>
-          <dt>Tools</dt>
+          <dt>{t('Tools')}</dt>
           <dd className="nxn-tools">
-            {info.tools.map((t) => (
-              <span key={t}>{t}</span>
+            {info.tools.map((tool) => (
+              <span key={tool}>{t(tool)}</span>
             ))}
           </dd>
         </dl>
         <details className="nxn-history" key={selected + '-activity'}>
           <summary>
-            Recent actions{' '}
+            {t('Recent actions')}{' '}
             <span>
               {related.length}
               <ChevronDown size={13} />
@@ -348,16 +365,16 @@ function AgentInspector({ selected }: { selected: ChartId }) {
             lastActions.map((m) => (
               <p key={m.id}>
                 <b>{m.time}</b>
-                {m.content}
+                {message(m)}
               </p>
             ))
           ) : (
-            <p>Waiting for the first message.</p>
+            <p>{t('Waiting for the first message.')}</p>
           )}
         </details>
         <details className="nxn-history" key={selected + '-decisions'}>
           <summary>
-            Decision history{' '}
+            {t('Decision history')}{' '}
             <span>
               <ChevronDown size={13} />
             </span>
@@ -366,11 +383,11 @@ function AgentInspector({ selected }: { selected: ChartId }) {
             decisions.map((m) => (
               <p key={m.id}>
                 <b>{m.time}</b>
-                {m.content}
+                {message(m)}
               </p>
             ))
           ) : (
-            <p>No decision recorded yet.</p>
+            <p>{t('No decision recorded yet.')}</p>
           )}
         </details>
       </div>
@@ -379,6 +396,7 @@ function AgentInspector({ selected }: { selected: ChartId }) {
 }
 
 function MessageRow({ message }: { message: Message }) {
+  const { t, agent, event, message: messageText } = useLanguage()
   const Icon = message.kind === 'send' ? ArrowUpRight : message.kind === 'receive' ? ArrowDownLeft : CircleDot
   return (
     <li className={`nxn-message nxn-message-${message.kind}`}>
@@ -388,22 +406,23 @@ function MessageRow({ message }: { message: Message }) {
       </span>
       <div className="nxn-message-body">
         <div className="nxn-message-meta">
-          <b>{AGENT_NAMES[message.from]}</b>
+          <b>{agent(message.from)}</b>
           <ArrowRight size={12} />
-          <b>{AGENT_NAMES[message.to]}</b>
-          <code>{message.type}</code>
+          <b>{agent(message.to)}</b>
+          <code title={message.type}>{event(message.type)}</code>
         </div>
-        <p>{message.content}</p>
+        <p>{messageText(message)}</p>
       </div>
       <span className="nxn-delivery">
         <Check size={12} />
-        {message.status}
+        {t(message.status)}
       </span>
     </li>
   )
 }
 
 export default function Network() {
+  const { t, agent, stage, describe } = useLanguage()
   const { state, actions } = useSimulation()
   const [selected, inspect] = useState<ChartId>('cai')
   const [filter, setFilter] = useState<Filter>('all')
@@ -438,22 +457,26 @@ export default function Network() {
       <header className="nxn-heading">
         <div>
           <div className="nxn-overline">
-            <span /> Agent-to-agent communication
+            <span /> {t('Agent-to-agent communication')}
           </div>
-          <h1>Agent Network</h1>
-          <p>Follow each request, quote, and decision between agents.</p>
+          <h1>{t('Agent Network')}</h1>
+          <p>{t('Follow each request, quote, and decision between agents.')}</p>
         </div>
         <div className="nxn-actions">
           <button
             className="nxn-btn"
             disabled={resetDisabled}
             onClick={actions.resetNetwork}
-            title="Reset this negotiation"
+            title={t('Reset this negotiation')}
           >
-            <RotateCcw size={15} /> Reset
+            <RotateCcw size={15} /> {t('Reset')}
           </button>
           {partialRun && (
-            <button className="nxn-btn nxn-pause" onClick={actions.pause} aria-label="Pause quote collection">
+            <button
+              className="nxn-btn nxn-pause"
+              onClick={actions.pause}
+              aria-label={t('Pause quote collection')}
+            >
               <Pause size={15} />
             </button>
           )}
@@ -463,12 +486,12 @@ export default function Network() {
           >
             {running && !partialRun ? <Pause size={15} /> : <Play size={15} />}
             {pausing
-              ? 'Resume'
+              ? t('Resume')
               : running && !partialRun
-                ? 'Pause'
+                ? t('Pause')
                 : state.deal?.status === 'ordered'
-                  ? 'New negotiation'
-                  : 'Start negotiation'}
+                  ? t('New negotiation')
+                  : t('Start negotiation')}
           </button>
         </div>
       </header>
@@ -476,20 +499,20 @@ export default function Network() {
         <section className="nxn-panel nxn-map">
           <div className="nxn-panel-head">
             <h2>
-              <Workflow size={18} /> Network topology
+              <Workflow size={18} /> {t('Network topology')}
             </h2>
             <span className={`nxn-indicator ${running ? 'is-live' : ''}`}>
               <i />
-              {status}
+              {t(status)}
             </span>
           </div>
           <Topology key={String(compact)} selected={selected} inspect={inspect} compact={compact} />
           <div className="nxn-map-foot">
             <span>
               <Activity size={14} />
-              {state.rfq ? runtime.stage : 'Ready to broadcast'}
+              {state.rfq ? stage(runtime.stage) : t('Ready to broadcast')}
             </span>
-            <code>{state.rfq?.id ?? 'No active RFQ'}</code>
+            <code>{state.rfq?.id ?? t('No active RFQ')}</code>
           </div>
         </section>
         <AgentInspector selected={selected} />
@@ -504,14 +527,16 @@ export default function Network() {
           </div>
           <div className="nxn-outcome-copy">
             <strong>
-              {result.status === 'failed' ? 'Offer outside your constraints' : 'Ready for your decision'}
+              {result.status === 'failed'
+                ? t('Offer outside your constraints')
+                : t('Ready for your decision')}
             </strong>
             <p>
-              {AGENT_NAMES[result.merchantId]} · {money(result.price)} · {result.reason}
+              {agent(result.merchantId)} · {money(result.price)} · {describe(result.reason)}
             </p>
           </div>
           <a href="#customer" className="nxn-btn">
-            {result.status === 'failed' ? 'Review offers' : 'Review deal'}
+            {result.status === 'failed' ? t('Review offers') : t('Review deal')}
             <ArrowRight size={14} />
           </a>
         </div>
@@ -519,20 +544,20 @@ export default function Network() {
       <section className="nxn-panel nxn-stream">
         <div className="nxn-panel-head">
           <h2>
-            <AudioWaveform size={18} /> Message stream <small>{state.messages.length}</small>
+            <AudioWaveform size={18} /> {t('Message stream')} <small>{state.messages.length}</small>
           </h2>
           <label className="nxn-filter">
             <ListFilter size={14} />
             <select
-              aria-label="Filter message stream"
+              aria-label={t('Filter message stream')}
               value={filter}
               onChange={(e) => setFilter(e.target.value as Filter)}
             >
-              <option value="all">All traffic</option>
-              <option value="send">Outgoing</option>
-              <option value="receive">Incoming</option>
-              <option value="system">System events</option>
-              <option value="selected">Selected agent</option>
+              <option value="all">{t('All traffic')}</option>
+              <option value="send">{t('Outgoing')}</option>
+              <option value="receive">{t('Incoming')}</option>
+              <option value="system">{t('System events')}</option>
+              <option value="selected">{t('Selected agent')}</option>
             </select>
             <ChevronDown size={12} />
           </label>
@@ -549,11 +574,11 @@ export default function Network() {
               <Radio size={22} strokeWidth={1.5} />
             </span>
             <div>
-              <strong>{state.messages.length ? 'No matching messages' : 'Waiting for traffic'}</strong>
+              <strong>{state.messages.length ? t('No matching messages') : t('Waiting for traffic')}</strong>
               <p>
                 {state.messages.length
-                  ? 'Choose another filter to view communications.'
-                  : 'Publish a demand or start negotiation to see the first exchange.'}
+                  ? t('Choose another filter to view communications.')
+                  : t('Publish a demand or start negotiation to see the first exchange.')}
               </p>
             </div>
           </div>

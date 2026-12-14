@@ -1,3 +1,5 @@
+import { useLanguage } from '../../i18n/Language'
+
 // The notebook is an axonometric vector drawing. Keyboard, display and detail
 // marks share two local coordinate planes so the blueprint scales cleanly.
 type Point = [number, number]
@@ -14,6 +16,7 @@ function landscape(u: number, v: number): Point {
   return screen(0.075 + 0.85 * u, 0.16 + 0.35 * v + a + b + c)
 }
 export default function Notebook() {
+  const { t } = useLanguage()
   const mesh = (axis: 'u' | 'v', k: number, count: number) =>
     pts(
       Array.from({ length: 53 }, (_, i) =>
@@ -25,7 +28,7 @@ export default function Notebook() {
       className="notebook-art"
       viewBox="0 -12 480 228"
       role="img"
-      aria-label="Technical wireframe of the AI development laptop"
+      aria-label={t('Technical wireframe of the AI development laptop')}
     >
       <defs>
         <linearGradient id="nb-deck" x2=".5" y2="1" gradientUnits="objectBoundingBox">

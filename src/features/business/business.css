@@ -742,6 +742,25 @@
   color: #c9dbd6;
   font-weight: 500;
 }
+:lang(zh) :is(.biz-panel-heading h2, .biz-ops h3, .biz-member-detail h3) {
+  letter-spacing: 0;
+}
+:lang(zh) :is(.biz-small, .biz-eyebrow, .biz-tag, .biz-chart-key, .biz-log-by small, .biz-person-name small) {
+  font-size: 11px;
+}
+:lang(zh)
+  :is(
+    .biz-ops-log p,
+    .biz-ops-lead p,
+    .biz-decision p,
+    .biz-latest p,
+    .biz-member-detail dd,
+    .biz-person-name strong,
+    .biz-primary,
+    .biz-secondary
+  ) {
+  font-size: 13px;
+}
 @media (max-width: 1230px) {
   .biz-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));

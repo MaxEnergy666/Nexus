@@ -27,7 +27,9 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AGENT_NAMES, UNIT_COST, money } from '../../domain/data'
+import { useLanguage } from '../../i18n/Language'
+import type { Label } from '../../i18n/labels'
+import { UNIT_COST, money } from '../../domain/data'
 import type { AgentId } from '../../domain/types'
 import { useSimulation } from '../../store/Simulation'
 import './business.css'
@@ -35,51 +37,45 @@ import './business.css'
 type Sim = ReturnType<typeof useSimulation>
 type TeamMember = 'ceo' | 'marketing' | 'sales' | 'finance' | 'inventory' | 'success'
 
-const team: { id: TeamMember; name: string; role: string; task: string; icon: LucideIcon }[] = [
+const team: { id: TeamMember; role: Label; task: Label; icon: LucideIcon }[] = [
   {
     id: 'ceo',
-    name: 'CEO Agent',
     role: 'Executive oversight',
     task: 'Coordinate pricing, stock and capital decisions across the company.',
     icon: Workflow,
   },
   {
     id: 'marketing',
-    name: 'Marketing Agent',
     role: 'Demand generation',
     task: 'Track campaign returns and allocate the acquisition budget.',
     icon: Megaphone,
   },
   {
     id: 'sales',
-    name: 'Sales Agent',
     role: 'Sales & negotiation',
     task: 'Review incoming requests and prepare competitive laptop quotations.',
     icon: ShoppingBag,
   },
   {
     id: 'finance',
-    name: 'Finance Agent',
     role: 'Finance & pricing',
     task: 'Check each offer against the company margin and cash requirements.',
     icon: Wallet,
   },
   {
     id: 'inventory',
-    name: 'Inventory Agent',
     role: 'Stock & supply',
     task: 'Check available units and flag potential stock shortages.',
     icon: Boxes,
   },
   {
     id: 'success',
-    name: 'Customer Success Agent',
     role: 'Customer experience',
     task: 'Prepare post-order support and dispatch handovers.',
     icon: Headphones,
   },
 ]
-const phases = ['Observe', 'Diagnose', 'Plan', 'Execute', 'Evaluate']
+const phases = ['Observe', 'Diagnose', 'Plan', 'Execute', 'Evaluate'] as const
 
 function BusinessHeading({
   icon: Icon,
@@ -102,6 +98,7 @@ function BusinessHeading({
 }
 
 function Team({ sim }: { sim: Sim }) {
+  const { t, agent, message: messageText, describe } = useLanguage()
   const [selected, setSelected] = useState<TeamMember>('ceo')
   const member = team.find((person) => person.id === selected)!
   const { state, metrics, minimumPrice } = sim
@@ -113,27 +110,29 @@ function Team({ sim }: { sim: Sim }) {
   const message = messages.find((item) => item.from === selected)
   const novaOrders = state.orders.filter((order) => order.merchantId === 'nova')
   const outputs: Record<TeamMember, string> = {
-    ceo: state.ops.decision || 'The company is accepting requests under its current pricing policy.',
-    marketing: `Campaigns generated ${metrics.roas.toFixed(2)}× return on ad spend.`,
+    ceo:
+      describe(state.ops.decision) ||
+      t('The company is accepting requests under its current pricing policy.'),
+    marketing: t('Campaigns generated {0}× return on ad spend.', metrics.roas.toFixed(2)),
     sales: state.rfq
-      ? `${state.rfq.id} received with a ${money(state.rfq.budget)} budget.`
-      : 'Sales desk is ready to receive a customer request.',
-    finance: `Minimum selling price set to ${money(minimumPrice)} at a ${state.minMargin}% margin.`,
-    inventory: `${state.inventory} units available to quote and ship.`,
+      ? t('{0} received with a {1} budget.', state.rfq.id, money(state.rfq.budget))
+      : t('Sales desk is ready to receive a customer request.'),
+    finance: t('Minimum selling price set to {0} at a {1}% margin.', money(minimumPrice), state.minMargin),
+    inventory: t('{0} units available to quote and ship.', state.inventory),
     success: novaOrders[0]
-      ? `Dispatch handover prepared for ${novaOrders[0].id}.`
-      : 'No new simulation orders need a dispatch handover.',
+      ? t('Dispatch handover prepared for {0}.', novaOrders[0].id)
+      : t('No new simulation orders need a dispatch handover.'),
   }
   return (
     <section className="biz-panel">
       <BusinessHeading
         icon={UsersRound}
-        title="Agent organization"
-        extra={<span className="biz-small">6 agents</span>}
+        title={t('Agent organization')}
+        extra={<span className="biz-small">{t('6 agents')}</span>}
       />
       <div className="biz-org-layout">
-        <div className="biz-team" aria-label="Company agent directory">
-          {team.map(({ id, name, role, icon: Icon }, index) => (
+        <div className="biz-team" aria-label={t('Company agent directory')}>
+          {team.map(({ id, role, icon: Icon }, index) => (
             <button
               key={id}
               type="button"
@@ -145,10 +144,10 @@ function Team({ sim }: { sim: Sim }) {
                 <Icon size={16} />
               </span>
               <span className="biz-person-name">
-                <strong>{name}</strong>
-                <small>{role}</small>
+                <strong>{agent(id)}</strong>
+                <small>{t(role)}</small>
               </span>
-              <span className={`biz-dot ${status(id) === 'Idle' ? 'quiet' : ''}`} title={status(id)} />
+              <span className={`biz-dot ${status(id) === 'Idle' ? 'quiet' : ''}`} title={t(status(id))} />
             </button>
           ))}
         </div>
@@ -156,15 +155,15 @@ function Team({ sim }: { sim: Sim }) {
           <div className="biz-role-icon">
             <member.icon size={23} strokeWidth={1.5} />
           </div>
-          <h3>{member.name}</h3>
-          <span className="biz-tag">{status(member.id)}</span>
+          <h3>{agent(member.id)}</h3>
+          <span className="biz-tag">{t(status(member.id))}</span>
           <dl>
-            <dt>Responsibility</dt>
-            <dd>{member.role}</dd>
-            <dt>Current task</dt>
-            <dd>{involved(selected) && lastStep ? lastStep.output : member.task}</dd>
-            <dt>Latest output</dt>
-            <dd>{action?.output || message?.content || outputs[selected]}</dd>
+            <dt>{t('Responsibility')}</dt>
+            <dd>{t(member.role)}</dd>
+            <dt>{t('Current task')}</dt>
+            <dd>{involved(selected) && lastStep ? describe(lastStep.output) : t(member.task)}</dd>
+            <dt>{t('Latest output')}</dt>
+            <dd>{action ? describe(action.output) : message ? messageText(message) : outputs[selected]}</dd>
           </dl>
         </div>
       </div>
@@ -173,6 +172,7 @@ function Team({ sim }: { sim: Sim }) {
 }
 
 function AutonomousOps({ sim }: { sim: Sim }) {
+  const { t, agent, stage, describe } = useLanguage()
   const { ops } = sim.state
   const running = ops.status === 'running'
   const awaiting = ops.status === 'approval'
@@ -183,30 +183,34 @@ function AutonomousOps({ sim }: { sim: Sim }) {
         ? 2
         : phases.findIndex((p) => ops.stage.toLowerCase().includes(p.toLowerCase()))
   const decision = ops.decision
-  const statusText = {
-    idle: 'Ready',
-    running: 'Running',
-    approval: 'Approval needed',
-    completed: 'Completed',
-    rejected: 'Rejected',
-  }[ops.status]
+  const statusText = (
+    {
+      idle: 'Ready',
+      running: 'Running',
+      approval: 'Approval needed',
+      completed: 'Completed',
+      rejected: 'Rejected',
+    } as const
+  )[ops.status]
   return (
     <section className="biz-panel biz-ops" id="operations">
       <BusinessHeading
         icon={Workflow}
-        title="Autonomous operations"
+        title={t('Autonomous operations')}
         extra={
           <span className={`biz-tag ${awaiting ? 'amber' : ''}`}>
             <i />
-            {statusText}
+            {t(statusText)}
           </span>
         }
       />
       <div className="biz-ops-body">
         <div className="biz-ops-lead">
           <div>
-            <h3>Inventory replenishment</h3>
-            <p>Inventory, Sales and Finance review the stock plan before the CEO requests your approval.</p>
+            <h3>{t('Inventory replenishment')}</h3>
+            <p>
+              {t('Inventory, Sales and Finance review the stock plan before the CEO requests your approval.')}
+            </p>
           </div>
           <button
             className="biz-primary"
@@ -215,17 +219,21 @@ function AutonomousOps({ sim }: { sim: Sim }) {
             onClick={sim.actions.runOps}
           >
             <Play size={14} fill="currentColor" />
-            {running ? 'Operations running' : awaiting ? 'Awaiting approval' : 'Run autonomous operations'}
+            {running
+              ? t('Operations running')
+              : awaiting
+                ? t('Awaiting approval')
+                : t('Run autonomous operations')}
           </button>
         </div>
-        <ol className="biz-phases" aria-label="Operation progress">
+        <ol className="biz-phases" aria-label={t('Operation progress')}>
           {phases.map((phase, i) => (
             <li
-              key={phase}
+              key={t(phase)}
               className={`${i === current ? 'current' : ''} ${i < current || ops.status === 'completed' ? 'done' : ''}`}
             >
               <span>{i < current || ops.status === 'completed' ? <Check size={11} /> : i + 1}</span>
-              {phase}
+              {t(phase)}
             </li>
           ))}
         </ol>
@@ -236,10 +244,10 @@ function AutonomousOps({ sim }: { sim: Sim }) {
                 <span className="biz-step-mark" />
                 <div>
                   <div className="biz-log-by">
-                    <strong>{step.agent === 'human' ? 'Founder' : AGENT_NAMES[step.agent]}</strong>
-                    <small>{step.stage}</small>
+                    <strong>{step.agent === 'human' ? t('Founder') : agent(step.agent)}</strong>
+                    <small>{stage(step.stage)}</small>
                   </div>
-                  <p>{step.output}</p>
+                  <p>{describe(step.output)}</p>
                 </div>
               </li>
             ))}
@@ -249,24 +257,25 @@ function AutonomousOps({ sim }: { sim: Sim }) {
           <div className={`biz-decision ${ops.status === 'rejected' ? 'rejected' : ''}`} aria-live="polite">
             <ShieldCheck size={18} />
             <div>
-              <strong>{decision.startsWith('Founder') ? 'Founder decision' : 'CEO decision'}</strong>
-              <p>{decision || `Request approval for ${ops.quantity} units at ${money(ops.cost)}.`}</p>
+              <strong>{decision.startsWith('Founder') ? t('Founder decision') : t('CEO decision')}</strong>
+              <p>
+                {describe(decision) ||
+                  t('Request approval for {0} units at {1}.', ops.quantity, money(ops.cost))}
+              </p>
             </div>
           </div>
         )}
         {awaiting && (
           <div className="biz-gate">
-            <span>
-              {ops.quantity} units · {money(ops.cost)} procurement
-            </span>
+            <span>{t('{0} units · {1} procurement', ops.quantity, money(ops.cost))}</span>
             <div>
               <button type="button" className="biz-secondary" onClick={sim.actions.rejectPlan}>
                 <X size={14} />
-                Reject plan
+                {t('Reject plan')}
               </button>
               <button type="button" className="biz-primary" onClick={sim.actions.approvePlan}>
                 <Check size={14} />
-                Approve plan
+                {t('Approve plan')}
               </button>
             </div>
           </div>
@@ -277,6 +286,7 @@ function AutonomousOps({ sim }: { sim: Sim }) {
 }
 
 function Pricing({ sim }: { sim: Sim }) {
+  const { t } = useLanguage()
   const { state, actions, minimumPrice, offers } = sim
   const nova = offers.find((x) => x.id === 'nova')
   const submitted = state.submitted.includes('nova')
@@ -288,12 +298,12 @@ function Pricing({ sim }: { sim: Sim }) {
     <section className="biz-panel biz-policy">
       <BusinessHeading
         icon={SlidersHorizontal}
-        title="Margin policy"
-        extra={<span className="biz-small">Finance Agent</span>}
+        title={t('Margin policy')}
+        extra={<span className="biz-small">{t('Finance Agent')}</span>}
       />
       <div className="biz-policy-body">
         <label htmlFor="biz-margin">
-          <span>Minimum gross margin</span>
+          <span>{t('Minimum gross margin')}</span>
           <output htmlFor="biz-margin">{state.minMargin}%</output>
         </label>
         <input
@@ -312,11 +322,11 @@ function Pricing({ sim }: { sim: Sim }) {
         </div>
         <dl className="biz-prices">
           <div>
-            <dt>Unit cost</dt>
+            <dt>{t('Unit cost')}</dt>
             <dd>{money(UNIT_COST)}</dd>
           </div>
           <div>
-            <dt>Minimum selling price</dt>
+            <dt>{t('Minimum selling price')}</dt>
             <dd>{money(minimumPrice)}</dd>
           </div>
         </dl>
@@ -324,14 +334,14 @@ function Pricing({ sim }: { sim: Sim }) {
           <ShieldCheck size={16} />
           <span>
             {overBudget
-              ? 'Price floor exceeds the customer budget.'
+              ? t('Price floor exceeds the customer budget.')
               : invalidDelivery
-                ? 'Customer deadline is shorter than delivery time.'
+                ? t('Customer deadline is shorter than delivery time.')
                 : state.inventory === 0
-                  ? 'No units available to quote.'
+                  ? t('No units available to quote.')
                   : submitted && nova
-                    ? `Current NovaTech quote: ${money(nova.price)}.`
-                    : 'Finance applies this floor to every quote.'}
+                    ? t('Current NovaTech quote: {0}.', money(nova.price))
+                    : t('Finance applies this floor to every quote.')}
           </span>
         </div>
       </div>
@@ -340,6 +350,7 @@ function Pricing({ sim }: { sim: Sim }) {
 }
 
 function Incoming({ sim }: { sim: Sim }) {
+  const { t, brief, agent, message } = useLanguage()
   const { state } = sim
   const { rfq } = state
   const latest = [...state.messages]
@@ -356,18 +367,18 @@ function Incoming({ sim }: { sim: Sim }) {
     <section className="biz-panel">
       <BusinessHeading
         icon={Inbox}
-        title="Incoming request"
+        title={t('Incoming request')}
         extra={rfq && <span className="biz-id">{rfq.id}</span>}
       />
       {rfq ? (
         <div className="biz-incoming">
           <div className="biz-requester">
             <Radar size={16} />
-            <strong>Customer CAI</strong>
+            <strong>{t('Customer CAI')}</strong>
             <ArrowRight size={13} />
-            <span>Sales Agent</span>
+            <span>{t('Sales Agent')}</span>
           </div>
-          <blockquote lang="zh">{rfq.text}</blockquote>
+          <blockquote>{brief(rfq.text)}</blockquote>
           <div className="biz-rfq-values">
             <span>
               <Wallet size={14} />
@@ -375,14 +386,14 @@ function Incoming({ sim }: { sim: Sim }) {
             </span>
             <span>
               <Clock3 size={14} />
-              {rfq.deadline}h deadline
+              {t('{0}h deadline', rfq.deadline)}
             </span>
           </div>
           {latest && (
             <div className="biz-latest">
               <span className="biz-dot" />
               <p>
-                <strong>{AGENT_NAMES[latest.from]}</strong> · {latest.content}
+                <strong>{agent(latest.from)}</strong> · {message(latest)}
               </p>
             </div>
           )}
@@ -393,8 +404,8 @@ function Incoming({ sim }: { sim: Sim }) {
             <Inbox size={22} />
           </div>
           <div>
-            <strong>Waiting for a customer request</strong>
-            <p>Publish a demand in Customer Space to open an inquiry with Sales.</p>
+            <strong>{t('Waiting for a customer request')}</strong>
+            <p>{t('Publish a demand in Customer Space to open an inquiry with Sales.')}</p>
           </div>
         </div>
       )}
@@ -403,28 +414,29 @@ function Incoming({ sim }: { sim: Sim }) {
 }
 
 function Revenue({ sim }: { sim: Sim }) {
+  const { t, zh } = useLanguage()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   return (
     <section className="biz-panel biz-revenue">
       <BusinessHeading
         icon={TrendingUp}
-        title="Revenue trend"
+        title={t('Revenue trend')}
         extra={
           <span className="biz-chart-key">
             <i />
-            Revenue
+            {t('Revenue')}
           </span>
         }
       />
       <div className="biz-chart-caption">
-        <span>Cumulative monthly revenue</span>
+        <span>{t('Cumulative monthly revenue')}</span>
         <strong>{money(sim.metrics.revenue)}</strong>
       </div>
       <div
         className="biz-chart"
         role="img"
-        aria-label={`Simulated monthly cumulative revenue ending at ${money(sim.metrics.revenue)}.`}
+        aria-label={t('Simulated monthly cumulative revenue ending at {0}.', money(sim.metrics.revenue))}
       >
         {mounted && (
           <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
@@ -451,7 +463,11 @@ function Revenue({ sim }: { sim: Sim }) {
                 tickMargin={8}
                 tick={{ fill: '#99a6ad', fontSize: 10 }}
                 tickFormatter={(value: number) =>
-                  value >= 1000 ? `¥${Math.round(value / 1000)}k` : `¥${value}`
+                  zh && value >= 10000
+                    ? '¥' + value / 10000 + '万'
+                    : value >= 1000
+                      ? `¥${Math.round(value / 1000)}k`
+                      : `¥${value}`
                 }
               />
               <Tooltip
@@ -464,7 +480,7 @@ function Revenue({ sim }: { sim: Sim }) {
                 }}
                 itemStyle={{ color: '#7de9ca' }}
                 labelStyle={{ color: '#dce8e9' }}
-                formatter={(v) => [money(Number(v)), 'Revenue']}
+                formatter={(v) => [money(Number(v)), t('Revenue')]}
               />
               <Area
                 type="monotone"
@@ -483,14 +499,15 @@ function Revenue({ sim }: { sim: Sim }) {
 }
 
 export default function Business() {
+  const { t } = useLanguage()
   const sim = useSimulation()
   const { metrics, state } = sim
-  const values: { label: string; value: string; icon: LucideIcon }[] = [
+  const values: { label: Label; value: string; icon: LucideIcon }[] = [
     { label: 'Monthly revenue', value: money(metrics.revenue), icon: BarChart3 },
     { label: 'Gross margin', value: `${metrics.grossMargin.toFixed(2)}%`, icon: CircleDollarSign },
     { label: 'Total orders', value: metrics.orders.toLocaleString(), icon: ReceiptText },
     { label: 'Marketing spend', value: money(metrics.marketingSpend), icon: Megaphone },
-    { label: 'Inventory', value: `${state.inventory} units`, icon: Boxes },
+    { label: 'Inventory', value: t('{0} units', state.inventory), icon: Boxes },
     { label: 'ROAS', value: `${metrics.roas.toFixed(2)}×`, icon: Activity },
   ]
   const orders = state.orders.filter((order) => order.merchantId === 'nova')
@@ -500,24 +517,24 @@ export default function Business() {
         <div>
           <p className="biz-eyebrow">
             <span />
-            OnePerson Corp
+            {t('OnePerson Corp')}
           </p>
           <h1>
             NovaTech Studio<span>.</span>
           </h1>
-          <p className="biz-hero-sub">An AI-native one-person company.</p>
+          <p className="biz-hero-sub">{t('An AI-native one-person company.')}</p>
         </div>
         <div className="biz-emblem" aria-hidden="true">
           <div className="biz-emblem-track" />
           <Layers3 size={56} strokeWidth={1.15} />
         </div>
       </header>
-      <section className="biz-metrics" aria-label="Business performance">
+      <section className="biz-metrics" aria-label={t('Business performance')}>
         {values.map(({ label, value, icon: Icon }) => (
           <div key={label}>
             <span className="biz-metric-label">
               <Icon size={14} />
-              {label}
+              {t(label)}
             </span>
             <strong>{value}</strong>
           </div>
@@ -533,10 +550,10 @@ export default function Business() {
       <section className="biz-panel">
         <BusinessHeading
           icon={ReceiptText}
-          title="Order ledger"
+          title={t('Order ledger')}
           extra={
             <span className="biz-small">
-              {orders.length} session {orders.length === 1 ? 'order' : 'orders'}
+              {t(orders.length === 1 ? '{0} session order' : '{0} session orders', orders.length)}
             </span>
           }
         />
@@ -545,11 +562,11 @@ export default function Business() {
             <table className="biz-order-table">
               <thead>
                 <tr>
-                  <th>Order / request</th>
-                  <th>Product</th>
-                  <th>Revenue</th>
-                  <th>Gross profit</th>
-                  <th>Delivery</th>
+                  <th>{t('Order / request')}</th>
+                  <th>{t('Product')}</th>
+                  <th>{t('Revenue')}</th>
+                  <th>{t('Gross profit')}</th>
+                  <th>{t('Delivery')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -562,7 +579,7 @@ export default function Business() {
                     <td>{o.product}</td>
                     <td>{money(o.price)}</td>
                     <td className="biz-mint">{money(o.profit)}</td>
-                    <td>{o.hours}h</td>
+                    <td>{t('{0}h', o.hours)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -574,17 +591,17 @@ export default function Business() {
               <Package size={22} />
             </div>
             <div>
-              <strong>No new orders yet</strong>
-              <p>Confirmed NovaTech deals appear here. Monthly metrics include prior sales.</p>
+              <strong>{t('No new orders yet')}</strong>
+              <p>{t('Confirmed NovaTech deals appear here. Monthly metrics include prior sales.')}</p>
             </div>
           </div>
         )}
         <div className="biz-ledger-foot">
           <span>
-            Monthly gross profit <strong>{money(metrics.profit)}</strong>
+            {t('Monthly gross profit')} <strong>{money(metrics.profit)}</strong>
           </span>
           <span>
-            Session procurement <strong>{money(state.procurementSpend)}</strong>
+            {t('Session procurement')} <strong>{money(state.procurementSpend)}</strong>
           </span>
         </div>
       </section>

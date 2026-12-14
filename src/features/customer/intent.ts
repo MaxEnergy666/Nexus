@@ -37,7 +37,7 @@ export function readIntent(text: string): Partial<Omit<Demand, 'text'>> {
   if (/价格优先|优先.{0,3}价格|最低价|低价优先|最便宜|price[- ]first|cheapest|lowest price/i.test(text))
     strategy = 'price'
   else if (/均衡|平衡|balanced/i.test(text)) strategy = 'balanced'
-  else if (/性能|售后|可信度|quality|trust/i.test(text)) strategy = 'quality'
+  else if (/性能|售后|可信度|quality|trust|performance|after[- ]sales/i.test(text)) strategy = 'quality'
 
   const result: Partial<Omit<Demand, 'text'>> = {}
   if (budget) {

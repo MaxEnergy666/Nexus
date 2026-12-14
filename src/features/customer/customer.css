@@ -195,6 +195,8 @@
 .composer-body textarea {
   display: block;
   width: 100%;
+  field-sizing: content;
+  max-height: 260px;
   min-height: 88px;
   resize: vertical;
   color: #d9e6e6;
@@ -241,6 +243,7 @@
   font: 500 12px var(--mono);
 }
 .field-box small {
+  white-space: nowrap;
   font-size: 10px;
 }
 .field-box.select {
@@ -670,6 +673,51 @@ select option {
   font-size: 11px;
   margin-top: 8px;
 }
+:lang(zh) .hero-copy h1 {
+  letter-spacing: -0.02em;
+}
+:lang(zh) .market-title-row h2 {
+  letter-spacing: 0;
+}
+:lang(zh) .composer-body textarea {
+  font-size: 14px;
+  line-height: 1.7;
+}
+:lang(zh)
+  :is(
+    .hero-kicker,
+    .hero-meta,
+    .workflow-state,
+    .composer-kind,
+    .merchant-head small,
+    .list-price,
+    .rating-line dt,
+    .match-pill,
+    .workflow-steps small,
+    .offer-attr span,
+    .field-box small
+  ) {
+  font-size: 11px;
+}
+:lang(zh)
+  :is(
+    .field-label,
+    .field-box select,
+    .sort-select select,
+    .network-jump,
+    .composer-foot > span,
+    .workflow-steps strong,
+    .offer-reason,
+    .details-link,
+    .text-button,
+    .deal-history,
+    .offer-actions .btn
+  ) {
+  font-size: 12px;
+}
+:lang(zh) :is(.deal-reason, .market-head p) {
+  font-size: 13px;
+}
 @media (min-width: 1550px) {
   .hero-copy {
     padding: 32px;
@@ -730,6 +778,13 @@ select option {
   }
   .workflow-steps {
     justify-content: space-around;
+  }
+  .workflow .cust-panel-head {
+    gap: 7px;
+    padding-inline: 12px;
+  }
+  .workflow .section-title {
+    font-size: 14px;
   }
   .workflow-steps li:not(:last-child):after {
     height: 32px;
@@ -839,7 +894,7 @@ select option {
     grid-column: 1/-1;
   }
   .composer-body textarea {
-    min-height: 94px;
+    min-height: 120px;
   }
   .market-head {
     align-items: flex-start;
@@ -867,5 +922,12 @@ select option {
   }
   .workflow-steps strong {
     font-size: 11px;
+  }
+}
+@supports not (field-sizing: content) {
+  @media (max-width: 380px), (min-width: 761px) and (max-width: 860px) {
+    .composer-body textarea {
+      min-height: 145px;
+    }
   }
 }

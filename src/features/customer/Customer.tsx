@@ -24,7 +24,9 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { useSimulation } from '../../store/Simulation'
-import { AGENT_NAMES, DEFAULT_DEMAND, MERCHANTS, money } from '../../domain/data'
+import { useLanguage } from '../../i18n/Language'
+import type { Label } from '../../i18n/labels'
+import { DEFAULT_DEMAND, MERCHANTS, money } from '../../domain/data'
 import { MAX_NEGOTIATION_ROUNDS, WEIGHTS } from '../../domain/market'
 import type { Demand, MerchantId, Offer, Strategy } from '../../domain/types'
 import Modal from '../../components/Modal'
@@ -33,7 +35,7 @@ import { readIntent } from './intent'
 import './customer.css'
 
 export const DRAFT_KEY = 'nexus.commerce.customer-draft.v1'
-const strategyNames: Record<Strategy, string> = {
+const strategyNames: Record<Strategy, Label> = {
   quality: 'Quality & trust first',
   balanced: 'Balanced',
   price: 'Price first',
@@ -58,25 +60,28 @@ function initialDraft(active: Demand | null): Demand {
   return active ?? DEFAULT_DEMAND
 }
 function Hero() {
+  const { t } = useLanguage()
   return (
     <section className="customer-hero">
       <div className="hero-copy">
         <div className="hero-kicker">
           <span />
-          Customer workspace
+          {t('Customer workspace')}
         </div>
         <h1>
-          ReverseMarket<span>.</span>
+          {t('ReverseMarket')}
+          <span>.</span>
         </h1>
-        <p>Define your demand. Let your agent find the deal.</p>
+        <p>{t('Define your demand. Let your agent find the deal.')}</p>
         <div className="hero-meta">
           <span>
             <i className="live-pip" />
-            CAI online
+            {t('CAI online')}
           </span>
           <b />
           <span>
-            <Waypoints size={13} />3 merchant agents
+            <Waypoints size={13} />
+            {t('3 merchant agents')}
           </span>
         </div>
       </div>
@@ -87,6 +92,7 @@ function Hero() {
   )
 }
 function Workflow() {
+  const { t, stage } = useLanguage()
   const { state } = useSimulation()
   const { runtime, rfq, deal, submitted } = state
   const ordered = deal?.status === 'ordered'
@@ -127,10 +133,10 @@ function Workflow() {
         <div className="cust-icon">
           <Activity size={18} />
         </div>
-        <h2 className="section-title">Agent workflow</h2>
+        <h2 className="section-title">{t('Agent workflow')}</h2>
         <span className={'workflow-state' + (current >= 0 ? ' active' : '')}>
           <i />
-          {phase}
+          {t(phase)}
         </span>
       </header>
       <ol className="workflow-steps">
@@ -140,15 +146,13 @@ function Workflow() {
             <li key={title} className={(done ? 'done ' : '') + (current === i ? 'current' : '')}>
               <div className="step-icon">{done ? <Check size={14} /> : <Icon size={15} />}</div>
               <div>
-                <strong>{title}</strong>
+                <strong>{t(title)}</strong>
                 <small>
                   {current === 1 && i === 1
-                    ? submitted.length + ' / 3 offers received'
-                    : current === 2 && i === 2
-                      ? runtime.stage
-                      : current === 3 && i === 3
-                        ? runtime.stage
-                        : desc}
+                    ? t('{0} / 3 offers received', submitted.length)
+                    : current === i && i >= 2
+                      ? stage(runtime.stage)
+                      : t(desc)}
                 </small>
               </div>
             </li>
@@ -157,18 +161,19 @@ function Workflow() {
       </ol>
       <a className="network-jump" href="#network">
         <Waypoints size={15} />
-        Open Agent Network
+        {t('Open Agent Network')}
         <ArrowUpRight size={15} />
       </a>
     </section>
   )
 }
 function DemandComposer() {
+  const { t, stage, brief } = useLanguage()
   const { state, actions } = useSimulation()
   const [draft, setDraft] = useState(() => initialDraft(state.rfq))
   const [budget, setBudget] = useState(() => draft.budget.toLocaleString('en-US'))
   const [deadline, setDeadline] = useState(String(draft.deadline))
-  const [error, setError] = useState('')
+  const [error, setError] = useState<Label | ''>('')
   const beforeEdit = useRef(draft.text)
   const mutable = !!state.rfq && state.deal?.status !== 'ordered'
   const locked = state.runtime.status === 'running' || state.runtime.status === 'paused'
@@ -223,16 +228,16 @@ function DemandComposer() {
         <div className="cust-icon">
           <NotebookPen size={18} />
         </div>
-        <h2 className="section-title">Demand composer</h2>
-        <span className="composer-kind">Buyer CAI</span>
+        <h2 className="section-title">{t('Demand composer')}</h2>
+        <span className="composer-kind">{t('Buyer CAI')}</span>
       </header>
       <div className="composer-body">
         <label htmlFor="purchase-intent" className="field-label">
-          Purchase intent
+          {t('Purchase intent')}
         </label>
         <textarea
           id="purchase-intent"
-          value={draft.text}
+          value={brief(draft.text)}
           maxLength={1200}
           rows={3}
           onFocus={() => {
@@ -243,15 +248,15 @@ function DemandComposer() {
             setError('')
           }}
           onBlur={parseBrief}
-          placeholder="Describe your laptop, budget and delivery needs…"
+          placeholder={t('Describe your laptop, budget and delivery needs…')}
         />
         <div className="constraint-fields">
           <label>
-            <span className="field-label">Budget cap</span>
+            <span className="field-label">{t('Budget cap')}</span>
             <span className="field-box">
               <span>¥</span>
               <input
-                aria-label="Budget cap"
+                aria-label={t('Budget cap')}
                 inputMode="numeric"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
@@ -260,24 +265,24 @@ function DemandComposer() {
             </span>
           </label>
           <label>
-            <span className="field-label">Delivery deadline</span>
+            <span className="field-label">{t('Delivery deadline')}</span>
             <span className="field-box">
               <Clock3 size={13} />
               <input
-                aria-label="Delivery deadline in hours"
+                aria-label={t('Delivery deadline in hours')}
                 inputMode="numeric"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
                 onBlur={syncLimits}
               />
-              <small>hrs</small>
+              <small>{t('hrs')}</small>
             </span>
           </label>
           <label>
-            <span className="field-label">Preference strategy</span>
+            <span className="field-label">{t('Preference strategy')}</span>
             <span className="field-box select">
               <select
-                aria-label="Preference strategy"
+                aria-label={t('Preference strategy')}
                 value={draft.strategy}
                 onChange={(e) => {
                   const strategy = e.target.value as Strategy
@@ -287,7 +292,7 @@ function DemandComposer() {
               >
                 {Object.entries(strategyNames).map(([id, name]) => (
                   <option key={id} value={id}>
-                    {name}
+                    {t(name)}
                   </option>
                 ))}
               </select>
@@ -297,18 +302,18 @@ function DemandComposer() {
         </div>
         {error && (
           <p className="cust-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
       <div className="composer-foot">
         <span>
           <ShieldCheck size={14} />
-          {state.rfq ? state.rfq.id + ' · ' + state.runtime.stage : 'You approve the final deal'}
+          {state.rfq ? state.rfq.id + ' · ' + stage(state.runtime.stage) : t('You approve the final deal')}
         </span>
         <button type="submit" className="btn primary publish" disabled={locked}>
           <Send size={14} />
-          {locked ? 'Request active' : 'Publish Demand'}
+          {locked ? t('Request active') : t('Publish Demand')}
         </button>
       </div>
     </form>
@@ -337,6 +342,7 @@ function OfferCard({
   onSelect: () => void
   onNegotiate: () => void
 }) {
+  const { t, describe } = useLanguage()
   const ranked = offer.submitted && !preview
   return (
     <article
@@ -348,14 +354,14 @@ function OfferCard({
           <h3>{offer.name}</h3>
           <small>
             <i />
-            Agent online
+            {t('Agent online')}
           </small>
         </div>
         <button
           className="icon-btn"
           onClick={onDetails}
-          aria-label={'View details for ' + offer.name}
-          title="View details"
+          aria-label={t('View details for {0}', offer.name)}
+          title={t('View details')}
         >
           <ArrowUpRight size={16} />
         </button>
@@ -364,63 +370,64 @@ function OfferCard({
         <strong>{money(offer.price)}</strong>
         {ranked ? (
           <span className={'match-pill' + (offer.eligible ? '' : ' out')}>
-            {offer.eligible && offer.rank === 1 ? 'Best match · ' : ''}
-            {offer.score}
-            {offer.eligible && offer.rank === 1 ? '' : ' match'}
+            {t(offer.eligible && offer.rank === 1 ? 'Best match · {0}' : '{0} match', offer.score)}
           </span>
         ) : (
-          <span className="list-price">List price</span>
+          <span className="list-price">{t('List price')}</span>
         )}
       </div>
       <div className="offer-attr">
         <span>
           <Clock3 />
-          {offer.hours}h delivery
+          {t('{0}h delivery', offer.hours)}
         </span>
         <span>
           <Boxes />
-          {offer.stock} in stock
+          {t('{0} in stock', offer.stock)}
         </span>
       </div>
       <dl className="rating-line">
         <div>
-          <dt>Performance</dt>
+          <dt>{t('Performance')}</dt>
           <dd>
             {offer.quality}
             <small>/100</small>
           </dd>
         </div>
         <div>
-          <dt>Trust</dt>
+          <dt>{t('Trust')}</dt>
           <dd>
             {offer.trust}
             <small>/100</small>
           </dd>
         </div>
       </dl>
-      <p className={'offer-reason' + (ranked ? '' : ' preview')}>{ranked ? offer.reason : offer.product}</p>
+      <p className={'offer-reason' + (ranked ? '' : ' preview')}>
+        {ranked ? describe(offer.reason) : offer.product}
+      </p>
       {ranked ? (
         <div className="offer-actions">
           <button className="btn" onClick={onNegotiate} disabled={locked || offer.stock <= 0}>
-            Negotiate
+            {t('Negotiate')}
           </button>
           <button
             className={'btn' + (offer.rank === 1 && offer.eligible ? ' primary' : '')}
             disabled={locked || !offer.eligible}
             onClick={onSelect}
           >
-            Select Offer
+            {t('Select Offer')}
           </button>
         </div>
       ) : (
         <button className="details-link" onClick={onDetails}>
-          View details <ArrowRight size={13} />
+          {t('View details')} <ArrowRight size={13} />
         </button>
       )}
     </article>
   )
 }
 function DealReview() {
+  const { t, agent, message, describe } = useLanguage()
   const { state, actions, offers } = useSimulation()
   const [confirm, setConfirm] = useState<{ price: number; id: MerchantId; rfq: string } | null>(null)
   const deal = state.deal
@@ -460,20 +467,20 @@ function DealReview() {
           <Icon size={19} />
         </div>
         <div>
-          <h2 className="section-title">{title}</h2>
+          <h2 className="section-title">{t(title)}</h2>
           <small>
-            {offer.name} · {offer.product} · {offer.hours}h delivery
+            {offer.name} · {offer.product} · {t('{0}h delivery', offer.hours)}
           </small>
         </div>
         <strong>{money(deal.price)}</strong>
       </div>
-      <p className="deal-reason">{deal.reason}</p>
+      <p className="deal-reason">{describe(deal.reason)}</p>
       {!!relevant.length && deal.round > 0 && (
-        <div className="deal-history" aria-label="Negotiation history">
+        <div className="deal-history" aria-label={t('Negotiation history')}>
           {relevant.map((m) => (
             <div key={m.id}>
-              <b>{AGENT_NAMES[m.from]}</b>
-              <span>{m.content}</span>
+              <b>{agent(m.from)}</b>
+              <span>{message(m)}</span>
             </div>
           ))}
         </div>
@@ -485,41 +492,41 @@ function DealReview() {
             onClick={() => setConfirm({ price: deal.price, id: deal.merchantId, rfq: state.rfq!.id })}
           >
             <Check size={15} />
-            Accept Deal
+            {t('Accept Deal')}
           </button>
           <button
             className="btn"
             disabled={deal.round >= MAX_NEGOTIATION_ROUNDS}
             onClick={actions.continueNegotiation}
           >
-            {deal.round >= MAX_NEGOTIATION_ROUNDS ? 'Final terms' : 'Continue Negotiation'}
+            {deal.round >= MAX_NEGOTIATION_ROUNDS ? t('Final terms') : t('Continue Negotiation')}
           </button>
           <button className="text-button" onClick={actions.rejectDeal}>
-            Reject Deal
+            {t('Reject Deal')}
           </button>
         </div>
       )}
       {busy && (
         <a className="details-link" href="#network">
-          Follow live negotiation
+          {t('Follow live negotiation')}
           <ArrowUpRight size={14} />
         </a>
       )}
       {ordered && (
         <a className="details-link" href={offer.id === 'nova' ? '#business' : '#network'}>
-          {offer.id === 'nova' ? 'View business ledger' : 'View order event'}
+          {offer.id === 'nova' ? t('View business ledger') : t('View order event')}
           <ArrowUpRight size={14} />
         </a>
       )}
       {currentConfirmation && (
-        <Modal title="Confirm simulated order" onClose={() => setConfirm(null)}>
-          <p>Review the final terms before placing your simulation order.</p>
+        <Modal title={t('Confirm simulated order')} onClose={() => setConfirm(null)}>
+          <p>{t('Review the final terms before placing your simulation order.')}</p>
           <dl className="summary-list">
             {[
-              ['Product', offer.product],
-              ['Merchant', offer.name],
-              ['Delivery', offer.hours + ' hours'],
-              ['Final price', money(deal.price)],
+              [t('Product'), offer.product],
+              [t('Merchant'), offer.name],
+              [t('Delivery'), t('{0} hours', offer.hours)],
+              [t('Final price'), money(deal.price)],
             ].map(([key, val]) => (
               <div key={key}>
                 <dt>{key}</dt>
@@ -529,11 +536,11 @@ function DealReview() {
           </dl>
           <p className="modal-note">
             <ShieldCheck size={16} />
-            Simulation only. No payment or actual purchase.
+            {t('Simulation only. No payment or actual purchase.')}
           </p>
           <div className="modal-actions">
             <button className="btn" onClick={() => setConfirm(null)}>
-              Back
+              {t('Back')}
             </button>
             <button
               className="btn primary"
@@ -542,7 +549,7 @@ function DealReview() {
                 setConfirm(null)
               }}
             >
-              Confirm order
+              {t('Confirm order')}
             </button>
           </div>
         </Modal>
@@ -551,6 +558,7 @@ function DealReview() {
   )
 }
 export default function Customer() {
+  const { t, describe } = useLanguage()
   const { state, actions, offers } = useSimulation()
   const [details, setDetails] = useState<MerchantId | null>(null)
   const [sort, setSort] = useState('match')
@@ -586,23 +594,23 @@ export default function Customer() {
         <header className="market-head">
           <div>
             <div className="market-title-row">
-              <h2 id="offers-heading">{preview ? 'Merchant network' : 'Merchant offers'}</h2>
+              <h2 id="offers-heading">{preview ? t('Merchant network') : t('Merchant offers')}</h2>
               <span className="count-token">
                 {preview ? '03' : String(state.submitted.length).padStart(2, '0')}
               </span>
             </div>
             <p>
               {preview
-                ? 'Connected sellers for your AI development notebook.'
-                : 'Live quotes ranked against your budget, timing and preferences.'}
+                ? t('Connected sellers for your AI development notebook.')
+                : t('Live quotes ranked against your budget, timing and preferences.')}
             </p>
           </div>
           <label className="sort-select">
             <ArrowDownUp size={13} />
-            <select value={sort} aria-label="Sort merchants" onChange={(e) => setSort(e.target.value)}>
-              <option value="match">{preview ? 'Default order' : 'Best match'}</option>
-              <option value="price">Lowest price</option>
-              <option value="delivery">Fastest delivery</option>
+            <select value={sort} aria-label={t('Sort merchants')} onChange={(e) => setSort(e.target.value)}>
+              <option value="match">{preview ? t('Default order') : t('Best match')}</option>
+              <option value="price">{t('Lowest price')}</option>
+              <option value="delivery">{t('Fastest delivery')}</option>
             </select>
             <ChevronDown size={13} />
           </label>
@@ -633,16 +641,16 @@ export default function Customer() {
             <MerchantLogo id={detail.id} />
             <div>
               <strong>{detail.product}</strong>
-              <small>AI development notebook</small>
+              <small>{t('AI development notebook')}</small>
             </div>
           </div>
           <dl className="summary-list">
             {[
-              ['Current price', money(detail.price)],
-              ['Delivery', detail.hours + ' hours'],
-              ['Available stock', detail.stock + ' units'],
-              ['Performance / trust', detail.quality + ' / ' + detail.trust],
-              ...(detail.submitted ? [['CAI match score', detail.score + ' / 100']] : []),
+              [t('Current price'), money(detail.price)],
+              [t('Delivery'), t('{0} hours', detail.hours)],
+              [t('Available stock'), t('{0} units', detail.stock)],
+              [t('Performance / trust'), detail.quality + ' / ' + detail.trust],
+              ...(detail.submitted ? [[t('CAI match score'), detail.score + ' / 100']] : []),
             ].map(([key, val]) => (
               <div key={key}>
                 <dt>{key}</dt>
@@ -652,19 +660,22 @@ export default function Customer() {
           </dl>
           {detail.submitted ? (
             <>
-              <p>{detail.reason}</p>
+              <p>{describe(detail.reason)}</p>
               <p className="weight-detail">
-                Score weights ·{' '}
+                {t('Score weights')} ·{' '}
                 {WEIGHTS[state.rfq!.strategy]
                   .map(
                     (v, i) =>
-                      ['price', 'performance', 'delivery', 'trust'][i] + ' ' + Math.round(v * 100) + '%'
+                      t((['price', 'performance', 'delivery', 'trust'] as const)[i]) +
+                      ' ' +
+                      Math.round(v * 100) +
+                      '%'
                   )
                   .join(' / ')}
               </p>
             </>
           ) : (
-            <p>Publish a demand to request a quote and calculate your match.</p>
+            <p>{t('Publish a demand to request a quote and calculate your match.')}</p>
           )}
         </Modal>
       )}

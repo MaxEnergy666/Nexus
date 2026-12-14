@@ -16,9 +16,33 @@ import {
 } from 'lucide-react'
 import { destinations, goTo, type Page } from '../app/navigation'
 import Modal from './Modal'
+import { useLanguage } from '../i18n/Language'
 
 const navIcons = { customer: ShoppingBag, network: Waypoints, business: Building2 }
-const navLines = { customer: 'ReverseMarket', network: 'A2A communication', business: 'OnePerson Corp' }
+
+function LanguageSwitch() {
+  const { zh, setLanguage } = useLanguage()
+  return (
+    <button
+      type="button"
+      className="language-switch"
+      role="switch"
+      aria-checked={zh}
+      aria-label="中文 / English"
+      title={zh ? 'Switch to English' : '切换到中文'}
+      onClick={() => setLanguage(zh ? 'en' : 'zh')}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          setLanguage(e.key === 'ArrowLeft' ? 'zh' : 'en')
+        }
+      }}
+    >
+      <span lang="zh-CN">中文</span>
+      <span lang="en">EN</span>
+    </button>
+  )
+}
 
 export default function Shell({
   page,
@@ -29,11 +53,14 @@ export default function Shell({
   children: ReactNode
   onReset: () => void
 }) {
+  const { t } = useLanguage()
   const [modal, setModal] = useState<'guide' | 'reset' | null>(null)
   const [sidebar, setSidebar] = useState(false)
   const [resetNotice, setResetNotice] = useState(false)
   useEffect(() => {
-    document.title = 'Nexus · ' + destinations[page]
+    document.title = 'Nexus · ' + t(destinations[page])
+  }, [page, t])
+  useEffect(() => {
     setSidebar(false)
     window.scrollTo(0, 0)
   }, [page])
@@ -54,20 +81,24 @@ export default function Shell({
   return (
     <div className="app-shell">
       {sidebar && (
-        <button className="nav-scrim" aria-label="Close navigation" onClick={() => setSidebar(false)} />
+        <button className="nav-scrim" aria-label={t('Close navigation')} onClick={() => setSidebar(false)} />
       )}
       <aside className={'sidebar' + (sidebar ? ' expanded' : '')}>
         <div className="brand-row">
-          <a className="brand" href="#customer" aria-label="Nexus home">
+          <a className="brand" href="#customer" aria-label={t('Nexus home')}>
             <img src="/nexus.svg" alt="" width="34" height="34" />
             Nexus
           </a>
-          <button className="icon-btn mobile-close" aria-label="Close menu" onClick={() => setSidebar(false)}>
+          <button
+            className="icon-btn mobile-close"
+            aria-label={t('Close menu')}
+            onClick={() => setSidebar(false)}
+          >
             <X size={18} />
           </button>
         </div>
-        <div className="sidebar-section-title">Workspace</div>
-        <nav aria-label="Main navigation">
+        <div className="sidebar-section-title">{t('Workspace')}</div>
+        <nav aria-label={t('Main navigation')}>
           {(Object.keys(destinations) as Page[]).map((key) => {
             const Icon = navIcons[key]
             return (
@@ -80,8 +111,14 @@ export default function Shell({
               >
                 <Icon size={19} />
                 <span>
-                  {destinations[key]}
-                  <small>{navLines[key]}</small>
+                  {t(destinations[key])}
+                  <small>
+                    {key === 'network'
+                      ? t('A2A communication')
+                      : key === 'customer'
+                        ? 'ReverseMarket'
+                        : 'OnePerson Corp'}
+                  </small>
                 </span>
                 {page === key && <i />}
               </a>
@@ -91,21 +128,22 @@ export default function Shell({
         <div className="sidebar-bottom">
           <div className="network-health">
             <span className="live-pip" />
-            <span>Network online</span>
+            <span>{t('Network online')}</span>
             <Activity size={15} />
           </div>
           <button className="sidebar-tool" onClick={() => setModal('guide')}>
-            <BookOpen size={16} /> Demo guide
+            <BookOpen size={16} /> {t('Demo guide')}
           </button>
           <button className="sidebar-tool" onClick={() => setModal('reset')}>
-            <RotateCcw size={16} /> Reset demo
+            <RotateCcw size={16} /> {t('Reset demo')}
           </button>
           <div className="workspace-id">
             <div className="workspace-avatar">
               <PanelsTopLeft size={18} />
             </div>
             <div>
-              Local workspace<small>Simulation environment</small>
+              {t('Local workspace')}
+              <small>{t('Simulation environment')}</small>
             </div>
           </div>
         </div>
@@ -115,25 +153,27 @@ export default function Shell({
           <div className="breadcrumbs">
             <button
               className="icon-btn mobile-toggle"
-              aria-label="Open navigation"
+              aria-label={t('Open navigation')}
               onClick={() => setSidebar(true)}
             >
               <Menu size={20} />
             </button>
             <PanelsTopLeft size={16} className="crumb-icon" />
-            <span>Workspace</span>
+            <span>{t('Workspace')}</span>
             <ChevronRight size={13} />
-            <strong>{destinations[page]}</strong>
+            <strong>{t(destinations[page])}</strong>
           </div>
           <div className="top-tools">
             <span className="simulation-pill">
               <FlaskConical size={13} />
-              Simulation Mode
+              <span className="sim-long">{t('Simulation Mode')}</span>
+              <span className="sim-short">{t('Simulation')}</span>
             </span>
-            <span className="top-divider" />
-            <button className="icon-btn" aria-label="Open demo guide" onClick={() => setModal('guide')}>
+            <button className="icon-btn" aria-label={t('Open demo guide')} onClick={() => setModal('guide')}>
               <CircleHelp size={18} />
             </button>
+            <span className="top-divider" />
+            <LanguageSwitch />
           </div>
         </header>
         <main className="page-host" id="workspace-main">
@@ -141,14 +181,15 @@ export default function Shell({
         </main>
       </div>
       {modal === 'reset' && (
-        <Modal title="Reset simulation?" onClose={() => setModal(null)}>
+        <Modal title={t('Reset simulation?')} onClose={() => setModal(null)}>
           <p>
-            This clears local requests, orders and operating decisions, and restores the initial prices and
-            inventory.
+            {t(
+              'This clears local requests, orders and operating decisions, and restores the initial prices and inventory.'
+            )}
           </p>
           <div className="modal-actions">
             <button className="btn" onClick={() => setModal(null)}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               className="btn primary"
@@ -160,45 +201,47 @@ export default function Shell({
                 setResetNotice(true)
               }}
             >
-              Reset demo
+              {t('Reset demo')}
             </button>
           </div>
         </Modal>
       )}
       {modal === 'guide' && (
-        <Modal title="Nexus demo guide" onClose={() => setModal(null)}>
-          <p>Humans define goals. Agents negotiate outcomes.</p>
+        <Modal title={t('Nexus demo guide')} onClose={() => setModal(null)}>
+          <p>{t('Humans define goals. Agents negotiate outcomes.')}</p>
           <ol className="guide-steps">
-            {[
-              ['Publish your demand', 'Set a budget and delivery window in Customer Space.'],
+            {(
               [
-                'Watch the negotiation',
-                'Open Agent Network and start negotiation. Follow the buyer, merchants and finance review.',
-              ],
-              [
-                'Run the business',
-                'Visit Business Space to adjust the margin floor or approve a replenishment plan.',
-              ],
-              [
-                'Confirm the deal',
-                'Return to Customer Space to accept the terms, then verify revenue, stock and the order in Business Space.',
-              ],
-            ].map(([title, body]) => (
+                ['Publish your demand', 'Set a budget and delivery window in Customer Space.'],
+                [
+                  'Watch the negotiation',
+                  'Open Agent Network and start negotiation. Follow the buyer, merchants and finance review.',
+                ],
+                [
+                  'Run the business',
+                  'Visit Business Space to adjust the margin floor or approve a replenishment plan.',
+                ],
+                [
+                  'Confirm the deal',
+                  'Return to Customer Space to accept the terms, then verify revenue, stock and the order in Business Space.',
+                ],
+              ] as const
+            ).map(([title, body]) => (
               <li key={title}>
-                <strong>{title}</strong>
-                <p>{body}</p>
+                <strong>{t(title)}</strong>
+                <p>{t(body)}</p>
               </li>
             ))}
           </ol>
           <p className="modal-note">
             <Radio size={16} />
-            Agents follow local simulation rules. Orders are simulated and no payment is collected.
+            {t('Agents follow local simulation rules. Orders are simulated and no payment is collected.')}
           </p>
         </Modal>
       )}
       {resetNotice && (
         <div className="toast" role="status">
-          Demo restored to its starting state.
+          {t('Demo restored to its starting state.')}
         </div>
       )}
     </div>

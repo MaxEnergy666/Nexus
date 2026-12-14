@@ -4,7 +4,7 @@
   --nxn-main: #eaf1f1;
   --nxn-sub: #9da9b0;
   --nxn-mint: #77ebce;
-  --nxn-mono: 'IBM Plex Mono', Consolas, monospace;
+  --nxn-mono: var(--mono);
   display: grid;
   gap: 20px;
   color: var(--nxn-main);
@@ -607,6 +607,30 @@
 }
 .nxn-outcome-failed .nxn-outcome-icon {
   color: #e8c98b;
+}
+:lang(zh) :is(.nxn-heading h1, .nxn-panel-head h2, .nxn-identity h3) {
+  letter-spacing: 0;
+}
+:lang(zh)
+  :is(
+    .nxn-overline,
+    .nxn-node-status,
+    .nxn-mini-status,
+    .nxn-indicator,
+    .nxn-node-copy small,
+    .nxn-message-meta code,
+    .nxn-details dt,
+    .nxn-tools span,
+    .nxn-delivery
+  ) {
+  font-size: 11px;
+  line-height: 1.4;
+}
+:lang(zh) :is(.nxn-message-body p, .nxn-details dd, .nxn-outcome-copy p, .nxn-btn) {
+  font-size: 13px;
+}
+:lang(zh) :is(.nxn-message-meta b, .nxn-history p, .nxn-map-foot > span) {
+  font-size: 12px;
 }
 @media (max-width: 1160px) {
   .nxn-workbench {

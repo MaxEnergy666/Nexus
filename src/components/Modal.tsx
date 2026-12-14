@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useLanguage } from '../i18n/Language'
 
 export default function Modal({
   title,
@@ -11,6 +12,7 @@ export default function Modal({
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const { t } = useLanguage()
   const titleId = useId()
   useEffect(() => {
     const element = dialog.current
@@ -45,7 +47,7 @@ export default function Modal({
     >
       <header>
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Close dialog')}>
           <X size={18} />
         </button>
       </header>
